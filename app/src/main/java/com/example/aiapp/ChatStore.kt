@@ -59,6 +59,8 @@ class ChatStore(context: Context) {
                             m.getString("role"),
                             m.getString("content"),
                             if (m.has("image")) m.optString("image").ifEmpty { null } else null,
+                            // The links a web search found for this answer (anything that isn't a safe https address is dropped).
+                            sourcesFromJson(m.optJSONArray("sources")),
                         )
                     },
                     tokens = o.optInt("tokens", 0),
@@ -79,6 +81,7 @@ class ChatStore(context: Context) {
                 for (m in c.messages) {
                     val o = JSONObject().put("role", m.role).put("content", m.content)
                     if (m.image != null) o.put("image", m.image)
+                    if (m.sources.isNotEmpty()) o.put("sources", sourcesToJson(m.sources))
                     ms.put(o)
                 }
                 arr.put(

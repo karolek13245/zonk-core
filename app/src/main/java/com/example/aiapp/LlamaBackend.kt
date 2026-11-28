@@ -48,6 +48,10 @@ class LlamaBackend(private val context: Context, private val sizeKey: String) : 
     @Volatile
     private var stopRequested = false
 
+    /** Cuts the reply being written short (see [ModelBackend.interrupt]). Cleared when the next reply starts. */
+    @Volatile
+    private var interruptRequested = false
+
     override fun usedTokens(): Int = used
 
     /** Tokens in the prompt of the last chat() call (for a relay, which reports them to the person who asked). */
@@ -60,17 +64,22 @@ class LlamaBackend(private val context: Context, private val sizeKey: String) : 
         stopRequested = true
     }
 
+    override fun interrupt() {
+        interruptRequested = true
+    }
+
     override suspend fun chat(history: List<Msg>, onPartial: (String) -> Unit): String =
         withContext(Dispatchers.Default) {
             val scope = this
             engineLock.withLock {
                 // The person may have pressed Stop while this reply was still waiting for its turn.
-                if (stopRequested) "" else generate(history, onPartial) { scope.isActive && !stopRequested }
+                if (stopRequested) "" else generate(history, onPartial) { scope.isActive && !stopRequested && !interruptRequested }
             }
         }
 
     /** Writes one reply. Blocking: runs on a background thread. Problems are thrown as [UserFacingError]. */
     private fun generate(history: List<Msg>, onPartial: (String) -> Unit, keepGoing: () -> Boolean): String {
+        interruptRequested = false
         used = 0
         promptTokens = 0
         replyTokens = 0

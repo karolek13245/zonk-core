@@ -17,6 +17,8 @@ data class Msg(
     val content: String,
     /** File name of a picture attached to this message (stored in the app's private "images" folder). */
     val image: String? = null,
+    /** The pages a web search found for this answer, shown under it as links (see WebSearchLogic.kt). Empty when nothing was searched. */
+    val sources: List<WebSource> = emptyList(),
 ) : Parcelable
 
 /**
@@ -66,6 +68,12 @@ interface ModelBackend {
 
     /** Asks the backend to stop writing the reply as soon as it can. */
     fun stop() {}
+
+    /**
+     * Cuts the reply being written short, but only that one: unlike [stop], the backend can write another reply afterwards.
+     * (Web search uses it when the first try turns out to be "I don't know", which is not worth waiting for.)
+     */
+    fun interrupt() {}
 }
 
 /**

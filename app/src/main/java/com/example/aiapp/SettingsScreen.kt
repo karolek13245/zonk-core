@@ -249,6 +249,7 @@ fun SettingsScreen(
     sizeKey: String,
     downloader: ModelDownloader,
     showTokens: Boolean, onShowTokens: (Boolean) -> Unit,
+    webSearch: Boolean, onWebSearch: (Boolean) -> Unit,
     keySecure: Boolean,
     themeId: String, onTheme: (String) -> Unit,
     seasonFx: Boolean, onSeasonFx: (Boolean) -> Unit,
@@ -333,6 +334,22 @@ fun SettingsScreen(
         }
         SettingsFootnote(
             "Shows how many tokens the chat uses so far, above the message box. A token is a small piece of a word.",
+        )
+
+        SectionHeader("Web search")
+        SettingsGroup {
+            SwitchRow(
+                title = "Let the AI search the web",
+                subtitle = if (webSearch) "On: the AI looks things up when it needs to." else "Off: the AI answers only from what it knows.",
+                checked = webSearch,
+                onChange = onWebSearch,
+            )
+        }
+        SettingsFootnote(
+            "When you ask for something current, ask for a link or a song, or the AI doesn't know the answer, the app looks it up " +
+                "and the AI answers from what it finds. The words it searches for are sent to DuckDuckGo (or to Wikipedia if DuckDuckGo " +
+                "can't answer), and to Apple's music search when it is about a song. Your chat is not. Links appear under the answer. " +
+                "You can also type \"search for ...\" yourself. Don't ask about private things you wouldn't type into a search engine.",
         )
 
         AppearanceSection(themeId, onTheme, seasonFx, onSeasonFx, onPreviewSeason)

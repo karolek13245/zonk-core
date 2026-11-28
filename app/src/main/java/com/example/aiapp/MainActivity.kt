@@ -131,6 +131,13 @@ fun MainScreen(prefs: SharedPreferences, themeId: String, onTheme: (String) -> U
     var relayList by remember { mutableStateOf(prefs.getString("relayList", "") ?: "") }
     var askRelays by remember { mutableStateOf(false) }
     var hostRelay by remember { mutableStateOf(prefs.getString("hostRelay", "") ?: "") }
+
+    // Web search: the AI looks things up when it doesn't know (see WebSearchLogic.kt). Off until the person turns it on and
+    // has been told that the words it searches for leave the phone (a dialog below).
+    var webSearch by remember { mutableStateOf(prefs.getBoolean("webSearch", false)) }
+    var askWebSearch by remember { mutableStateOf(false) }
+    // Looks things up on DuckDuckGo (then Wikipedia, and Apple's music search for songs): no account or key, and nothing goes through a relay.
+    val searcher = remember { defaultWebSearcher() }
     val hostTokens = remember { HostTokenStore(prefs) }
     var hostToken by remember { mutableStateOf(hostTokens.load()) }
     var savedHostToken by remember { mutableStateOf(hostToken) }
@@ -315,11 +322,13 @@ fun MainScreen(prefs: SharedPreferences, themeId: String, onTheme: (String) -> U
             useRelays -> "Looking for a relay…"
             else -> "Sending to the server…"
         }
-        val backend: ModelBackend = when {
+        val chosen: ModelBackend = when {
             onDevice -> LlamaBackend(app, sizeKey)
             useRelays -> SharedRelayBackend(picker)
             else -> CloudBackend(url, key, model)
         }
+        // With web search on, whichever model is chosen can look things up first (see SearchingBackend.kt).
+        val backend: ModelBackend = if (webSearch) SearchingBackend(chosen, searcher) else chosen
         val run = ChatRun(backend, stats.start())
         currentRun = run
         scope.launch {
@@ -352,7 +361,8 @@ fun MainScreen(prefs: SharedPreferences, themeId: String, onTheme: (String) -> U
                 }
                 // If the person pressed Stop, what was written so far is already saved.
                 if (!run.done) {
-                    messages.add(Msg(if (failed) "error" else "assistant", reply))
+                    val links = if (failed) emptyList() else (backend as? SearchingBackend)?.lastSources().orEmpty()
+                    messages.add(Msg(if (failed) "error" else "assistant", reply, sources = links))
                     val used = backend.usedTokens()
                     if (used > 0) chatTokens = used
                     persist()
@@ -369,7 +379,7 @@ fun MainScreen(prefs: SharedPreferences, themeId: String, onTheme: (String) -> U
         run.backend.stop()
         val text = partial.trim()
         if (text.isNotEmpty() && !run.done) {
-            messages.add(Msg("assistant", text))
+            messages.add(Msg("assistant", text, sources = (run.backend as? SearchingBackend)?.lastSources().orEmpty()))
             persist()
         }
         endRun(run)
@@ -534,6 +544,16 @@ fun MainScreen(prefs: SharedPreferences, themeId: String, onTheme: (String) -> U
                     downloader = downloader,
                     showTokens = showTokens,
                     onShowTokens = { showTokens = it; prefs.edit().putBoolean("showTokens", it).apply() },
+                    webSearch = webSearch,
+                    onWebSearch = { on ->
+                        // The first time, the person is told what leaves the phone (a dialog below).
+                        if (on && !prefs.getBoolean("webSearchConsent", false)) {
+                            askWebSearch = true
+                        } else {
+                            webSearch = on
+                            prefs.edit().putBoolean("webSearch", on).apply()
+                        }
+                    },
                     keySecure = keySecure,
                     themeId = themeId,
                     onTheme = onTheme,
@@ -575,6 +595,30 @@ fun MainScreen(prefs: SharedPreferences, themeId: String, onTheme: (String) -> U
                 }) { Text("Use shared relays") }
             },
             dismissButton = { TextButton(onClick = { askRelays = false }) { Text("Cancel") } },
+        )
+    }
+
+    if (askWebSearch) {
+        AlertDialog(
+            onDismissRequest = { askWebSearch = false },
+            title = { Text("Let the AI search the web?") },
+            text = {
+                Text(
+                    "When you ask for something current, ask for a link or a song, or the AI doesn't know the answer, the app " +
+                        "looks it up. The words it searches for are sent to DuckDuckGo (or to Wikipedia if DuckDuckGo can't answer), " +
+                        "and to Apple's music search when it is about a song. They can see those words and your internet address. " +
+                        "Your chat is not sent, but don't ask about private things you wouldn't type into a search engine. " +
+                        "The AI reads what the search finds, like any other message, and the links appear under its answer.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    askWebSearch = false
+                    webSearch = true
+                    prefs.edit().putBoolean("webSearchConsent", true).putBoolean("webSearch", true).apply()
+                }) { Text("Turn on") }
+            },
+            dismissButton = { TextButton(onClick = { askWebSearch = false }) { Text("Cancel") } },
         )
     }
 

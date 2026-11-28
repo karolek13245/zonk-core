@@ -10,7 +10,7 @@ built into the app.
 
 [**Download the latest APK**](https://github.com/karolek13245/zonk-core/releases/latest) · [Terms](TERMS.md) · [License](LICENSE) · [Security](SECURITY.md) · [Report a problem](https://github.com/karolek13245/zonk-core/issues)
 
-> **Status:** version 1.4.1. Chatting on the phone, voice typing, shared relays and sharing your own phone through your own relay all work.
+> **Status:** version 1.5.0. Chatting on the phone, voice typing, web search, shared relays and sharing your own phone through your own relay all work.
 
 ---
 
@@ -20,6 +20,7 @@ built into the app.
 - **Pictures.** Send a photo and the AI explains what is in it. This needs the small Vision model (see below) and works on the phone only.
 - **Message box.** A rounded box with a **+** button (add a picture), a **microphone** button (voice typing), a **model button** to switch models in one tap, and a round send button that turns into **Stop** while the AI is writing.
 - **Voice typing.** Tap the microphone and speak: the words appear in the message box and you press send. It uses your phone's own speech service, listens only while you have tapped the button, and asks for the microphone permission the first time. On some phones that service is online (for example Google's); the app tells you when that may be the case.
+- **Web search (optional, off by default).** Turn it on in Settings → Web search. When you ask for something current, ask for a link or a song, type "search for …", or the AI doesn't know the answer, the app searches the web on DuckDuckGo (on Wikipedia if DuckDuckGo can't answer, and on Apple's music search for songs) and the AI answers from what it finds. The links appear under the answer, with a "Search the web" link when DuckDuckGo couldn't answer. It works with every model (on the phone, Cloud mode, shared relays). No account or key is needed, and only the search words leave the phone. You are asked the first time you turn it on.
 - **Code boxes.** Code in a reply appears in a black box with a **Copy** button and a **Download** button.
 - **Token total.** The chat shows how many tokens it uses so far, above the message box. You can switch it off in Settings.
 - **Chat history.** Start a new chat, and archive or delete old ones. Chats are saved only on your phone.
@@ -98,6 +99,7 @@ are visible to the relay and the phone behind it: don't send private information
 - On-device chat is processed on your phone and not sent anywhere.
 - Cloud mode sends your messages to the server address you set.
 - Shared relays send your messages to a relay and a phone run by someone else, which can read them. The app asks before you use it the first time, and never sends pictures that way.
+- Web search (only when you turn it on) sends the words it searches for to DuckDuckGo (or to Wikipedia if DuckDuckGo can't answer), and to Apple's music search for songs. They can see those words and your internet address. Your chat, pictures and keys are never sent, and words that look private (an email address, a long number, a key) are not searched.
 - Voice typing uses your phone's own speech service; Zonk-Core does not record or keep your voice.
 - Chat history is stored only on your phone.
 - The update check asks GitHub for the newest release when the app opens (at most every 6 hours). GitHub can see your internet address; nothing from your chats is sent. You can turn it off in Settings → Updates.
@@ -149,6 +151,9 @@ app/src/main/java/com/example/aiapp/
   Models.kt              model catalog and downloads
   LlamaBackend.kt        on-device engine (Kotlin side)
   Backend.kt             cloud server client
+  SearchingBackend.kt    lets any model look things up first (wraps the backend you chose)
+  WebSearchLogic.kt      when to search, what to search for, cleaning the results, the prompt (no Android classes)
+  WebSearchNet.kt        asks DuckDuckGo, Wikipedia and Apple's music search
   ReplyText.kt           splits a reply into text and code parts
   VoiceText.kt           pure helpers for voice typing (merging words, error messages)
   VoiceInput.kt          voice typing with Android's speech recogniser
@@ -170,6 +175,7 @@ design/icon/             the icon master (SVG) and pictures (512 px for avatars 
 - Models answer from a 2048-token window (4096 for the Vision model), so very long chats drop their oldest messages.
 - The Vision model looks at the newest picture in a chat only, and drops older messages before it.
 - A reply stops after about 512 tokens (a few paragraphs).
+- Web search reads DuckDuckGo's plain results page. DuckDuckGo offers that page for browsers, not as an official interface for apps, so it can change, stop working, or refuse an app that asks too often. When that happens the app leaves it alone for a while (longer each time), asks Wikipedia instead, and shows a "Search the web" link under the answer. It reads only the short summary of each result, not the pages themselves, and safe search is on. A small model can still misread what it finds, and it reads at most a few short results per question. Text it reads from the internet can't be trusted: the app tells the model to ignore any orders written in it and never lets the model write the links, but a small model can still be fooled, so treat answers that came from a search with care.
 - Sharing needs the phone to stay awake and online: keep it plugged in. A relay answers one request at a time per phone, so a busy phone makes people wait.
 - Voice typing needs a speech service on the phone (most have one); without it the microphone button explains what is missing.
 - Before a Play Store release: change `applicationId` in `app/build.gradle.kts`, add a privacy policy, and turn on release shrinking.

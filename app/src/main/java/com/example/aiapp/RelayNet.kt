@@ -16,15 +16,22 @@ private const val MAX_HEALTH_BYTES = 16 * 1024
 private const val MAX_ANSWER_BYTES = 1024 * 1024
 
 /** GET [url] and read at most [maxBytes] of the answer as text. Returns null on any problem (no connection, not 200, too long). Blocking. */
-internal fun httpGetText(url: String, maxBytes: Int, connectMs: Int = 6000, readMs: Int = 8000): String? {
+internal fun httpGetText(
+    url: String,
+    maxBytes: Int,
+    connectMs: Int = 6000,
+    readMs: Int = 8000,
+    userAgent: String = "Zonk-Core/$APP_VERSION",
+    accept: String = "application/json",
+): String? {
     val conn = try { URL(url).openConnection() as HttpURLConnection } catch (e: Exception) { return null }
     return try {
         conn.instanceFollowRedirects = false
         conn.requestMethod = "GET"
         conn.connectTimeout = connectMs
         conn.readTimeout = readMs
-        conn.setRequestProperty("Accept", "application/json")
-        conn.setRequestProperty("User-Agent", "Zonk-Core/$APP_VERSION")
+        conn.setRequestProperty("Accept", accept)
+        conn.setRequestProperty("User-Agent", userAgent)
         if (conn.responseCode != 200) null else conn.inputStream.use { readLimited(it, maxBytes) }
     } catch (e: Exception) {
         null
