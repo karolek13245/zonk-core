@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
-const val APP_VERSION = "1.4.0"
+const val APP_VERSION = "1.5.0"
 const val REPO_URL = "https://github.com/karolek13245/zonk-core"
 private const val ISSUES_URL = "$REPO_URL/issues"
 
@@ -31,6 +31,7 @@ private fun termsSections(): List<Pair<String, String>> = listOf(
         "• On-device mode: your messages are processed on this phone and are not sent anywhere.\n" +
         "• Cloud mode: your messages go to the server address you typed in Settings. That server's owner decides how they are handled.\n" +
         "• Shared relays: if you pick \"Shared relays\" in the model menu, the app asks a relay list for phones that other people share, picks one that works and sends your messages to it. " +
+        "If the relay list can't be reached, the app tries the relay you set under \"Share this phone\" and then the relay built into the app (zonk-relay.karol-zeczek2914.workers.dev). " +
         "That relay, the phone behind it and its owner can read your messages and the replies, and they can see your internet address. The relay list can see your internet address too. " +
         "Never send passwords, ID numbers or other sensitive information that way. Pictures are never sent.\n" +
         "• Pictures you send to a picture model stay on this phone. The model looks at them on the phone and they are not uploaded anywhere. Deleting a chat deletes its pictures.\n" +
@@ -38,6 +39,10 @@ private fun termsSections(): List<Pair<String, String>> = listOf(
         "• Voice typing (the microphone button) uses your phone's own speech service and only listens while you have tapped the button. " +
         "Zonk-Core does not record or keep your voice. On some phones that speech service sends your voice to its provider (for example Google); " +
         "Zonk-Core shows a notice when that may happen. The words appear in the message box and are only sent when you send them.\n" +
+        "• Web search (off until you turn it on in Settings): when the AI needs to look something up, or you ask it to, the app sends the search words " +
+        "to DuckDuckGo (or to Wikipedia if DuckDuckGo can't answer), and to Apple's music search when it is about a song. Those services can see the words and your internet address. " +
+        "Your chat, your pictures and your keys are never sent. The AI reads the text it finds, which can be wrong or out of date, " +
+        "and the links under its answer are the search results themselves. Don't ask about private things you wouldn't type into a search engine.\n" +
         "• Your chat history is stored only on this phone. You can delete or archive any chat in the Chats screen.\n" +
         "• The server address you enter is stored on this phone in the app's private storage. The API key is stored encrypted: " +
         "the lock for it is kept in Android's secure storage (the Keystore), not in the app's files.\n" +

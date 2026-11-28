@@ -11,8 +11,8 @@ android {
         applicationId = "com.example.aiapp" // TODO: change before publishing (must be unique)
         minSdk = 26
         targetSdk = 34
-        versionCode = 8
-        versionName = "1.4.0"
+        versionCode = 10
+        versionName = "1.5.0"
         // On-device engine: 64-bit ARM phones only (keeps the APK small and the build fast)
         ndk { abiFilters += listOf("arm64-v8a") }
         externalNativeBuild {

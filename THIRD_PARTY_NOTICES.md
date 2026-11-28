@@ -43,6 +43,15 @@ https://developer.android.com/jetpack/androidx
 Copyright JetBrains s.r.o. and Kotlin contributors. Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
 https://github.com/JetBrains/kotlin and https://github.com/Kotlin/kotlinx.coroutines
 
+## Services the app can ask (nothing from them is bundled)
+
+When you turn on web search, the app reads the titles, addresses and short summaries on DuckDuckGo's search results page (they
+belong to the websites they describe), short summaries from Wikipedia (text under the Creative Commons Attribution-ShareAlike 4.0
+license, https://creativecommons.org/licenses/by-sa/4.0/) and song titles and links from Apple's iTunes Search. They are shown, and
+given to the AI, only because you asked a question. An answer says which website it came from, and the links under it go to the
+original pages. DuckDuckGo is a trademark of Duck Duck Go, Inc., Wikipedia of the Wikimedia Foundation and Apple Music of Apple Inc.;
+Zonk-Core is not affiliated with any of them.
+
 ## AI models (not part of this repo)
 
 The app downloads models from Hugging Face when you ask it to. Each model keeps its maker's license. The licenses are
